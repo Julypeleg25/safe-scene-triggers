@@ -17,6 +17,8 @@ DDD_API_KEY=your-key npm start      # then open http://localhost:3000
   only when a viewer note contains a simple "after ..." phrase.
   Set `USE_CLAUDE=0` to switch this off.
 - `PORT` (optional, default 3000).
+- `DEBUG=1` (optional): turns on `/api/debug/<id>`, which shows the raw data
+  for one title. For troubleshooting only; leave it off when deployed.
 
 ## How it stays safe
 

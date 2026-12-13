@@ -4,100 +4,154 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safe Scene</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1e1b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Safe Scene">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f4f1ea; --card: #fffdf8; --ink: #2c2a33; --soft: #6d6a78; --line: #e4dfd3;
-    --accent: #4f5fb5; --accent-ink: #fff;
-    --clear-bg: #e3f1e6; --clear-ink: #24603a;
-    --heads-bg: #fdebcf; --heads-ink: #7a4a06;
-    --unsure-bg: #e9e7f3; --unsure-ink: #4a4670;
+    --paper: #f5f1ea; --ink: #35322d; --quiet: #857f74; --rule: #ddd6c9;
+    --sage: #62796a; --clay: #a9745a; --wash: #ebe5d9;
+    --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --sans: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1c1b22; --card: #26252e; --ink: #eceaf2; --soft: #a5a2b3; --line: #383642;
-      --accent: #8f9cf0; --accent-ink: #14131a;
-      --clear-bg: #1f3a29; --clear-ink: #a9e0b9;
-      --heads-bg: #45330f; --heads-ink: #f6d08c;
-      --unsure-bg: #312f45; --unsure-ink: #c9c5ee;
-    }
+    :root { --paper: #1f1e1b; --ink: #e9e4da; --quiet: #9a9488; --rule: #3a3833; --sage: #9db5a4; --clay: #d3a08a; --wash: #2a2925; }
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 17px/1.55 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 80px; }
-  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .tag { color: var(--soft); margin: 0 0 28px; }
-  form { display: flex; gap: 10px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 var(--sans); }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 24px 96px; }
+
+  .mark { display: flex; align-items: center; gap: 9px; font: italic 400 17px var(--serif); color: var(--quiet); }
+  .mark svg { width: 22px; height: 22px; color: var(--sage); }
+  h1 { font: 400 34px/1.2 var(--serif); margin: 56px 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .lede { color: var(--quiet); margin: 0 0 36px; max-width: 34em; }
+
+  form { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin-top: 40px; }
+  #home:not([hidden]) + form { margin-top: 0; }
   input[type=search] {
-    flex: 1; min-width: 0; font: inherit; padding: 14px 16px; border-radius: 14px;
-    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); padding: 6px 0;
+    font: 400 20px var(--serif); appearance: none; -webkit-appearance: none; border-radius: 0;
   }
-  input[type=search]:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; }
-  .go { padding: 14px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .status { color: var(--soft); margin: 24px 4px; }
-  ul.results { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 8px; }
-  .result {
-    width: 100%; text-align: left; padding: 14px 16px; background: var(--card); color: var(--ink);
-    border: 1.5px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
-  }
-  .result:hover { border-color: var(--accent); }
-  .result small, .meta { color: var(--soft); font-size: 14px; white-space: nowrap; }
-  .back { background: none; color: var(--accent); padding: 6px 0; margin: 22px 0 6px; font-weight: 600; }
-  h2 { font-size: 24px; margin: 0; overflow-wrap: anywhere; }
-  .verdict { border-radius: 18px; padding: 18px 20px; margin: 18px 0 8px; }
-  .verdict strong { display: block; font-size: 20px; }
-  .verdict.clear { background: var(--clear-bg); color: var(--clear-ink); }
-  .verdict.heads { background: var(--heads-bg); color: var(--heads-ink); }
-  .verdict.unsure { background: var(--unsure-bg); color: var(--unsure-ink); }
-  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 30px 4px 10px; }
-  .moment { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 10px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .chip { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 19px; padding: 4px 12px; border-radius: 10px; background: var(--heads-bg); color: var(--heads-ink); }
-  .chip.ep { background: var(--unsure-bg); color: var(--unsure-ink); font-size: 15px; font-weight: 600; padding: 7px 12px; }
-  .chip.none { background: var(--unsure-bg); color: var(--unsure-ink); font-size: 15px; font-weight: 600; padding: 7px 12px; }
-  .label { font-size: 13px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; margin-top: 8px; }
-  .moment p { margin: 2px 0 0; overflow-wrap: anywhere; }
-  .fine { color: var(--soft); font-size: 14px; margin: 18px 4px 0; }
+  input[type=search]::placeholder { color: var(--quiet); opacity: .8; }
+  input[type=search]:focus { outline: none; }
+  form:focus-within { border-bottom-color: var(--sage); box-shadow: 0 1px 0 var(--sage); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--sage); outline-offset: 4px; border-radius: 2px; }
+  .go { color: var(--sage); font-size: 15px; white-space: nowrap; }
+  .go:hover, .back:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  .status { color: var(--quiet); margin: 32px 0; font: italic 17px var(--serif); }
+
+  ul.results { list-style: none; margin: 20px 0 0; padding: 0; }
+  ul.results li { border-bottom: 1px solid var(--rule); }
+  .result { width: 100%; display: flex; align-items: center; gap: 16px; padding: 14px 0; text-align: left; }
+  .result:hover .name { color: var(--sage); }
+  .thumb { width: 40px; height: 60px; object-fit: cover; border-radius: 3px; background: var(--wash); flex: none; }
+  .name { font: 400 19px/1.3 var(--serif); display: block; overflow-wrap: anywhere; }
+  .meta { color: var(--quiet); font-size: 14px; }
+
+  .back { color: var(--quiet); font-size: 15px; margin: 40px 0 28px; }
+  .head { display: flex; gap: 20px; align-items: flex-end; }
+  .cover { display: block; width: 96px; aspect-ratio: 2/3; object-fit: cover; border-radius: 4px; background: var(--wash); flex: none; }
+  #d-cover:empty { display: none; }
+  h2 { font: 400 30px/1.15 var(--serif); margin: 0 0 4px; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+
+  .verdict { margin: 32px 0 0; padding-left: 16px; border-left: 2px solid var(--rule); }
+  .verdict.heads { border-left-color: var(--clay); }
+  .verdict.clear { border-left-color: var(--sage); }
+  .verdict p { margin: 0; }
+  .verdict .say { font: 400 21px/1.35 var(--serif); }
+  .verdict .count { color: var(--quiet); font-size: 14px; margin-top: 4px; }
+
+  .moments { margin-top: 40px; }
+  .season { font: italic 400 20px var(--serif); margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+  .moments > .season:first-child { margin-top: 0; }
+  .moments > .row:first-child { border-top: 1px solid var(--rule); }
+  .row { display: grid; grid-template-columns: 5.5em 1fr; column-gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .row.film { grid-template-columns: 1fr; }
+  .where { color: var(--quiet); font-size: 14px; padding-top: 6px; }
+  .when { font: 500 22px/1.3 var(--serif); font-variant-numeric: tabular-nums lining-nums; }
+  .when .to { color: var(--quiet); font-weight: 400; }
+  .when.none { font: italic 400 17px/1.6 var(--serif); color: var(--quiet); }
+  .before { margin: 4px 0 0; font: 400 17px/1.5 var(--serif); overflow-wrap: anywhere; }
+  .before span, .often { color: var(--quiet); font: 14px/1.5 var(--sans); }
+  .often { margin: 4px 0 0; }
+
+  .fine { color: var(--quiet); font-size: 14px; margin: 28px 0 0; max-width: 36em; }
+  .credit { margin-top: 72px; }
+  .fine a { color: inherit; text-underline-offset: 3px; }
+
+  .fade { animation: fade .5s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .fade { animation: none; } }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Safe Scene</h1>
-  <p class="tag">Look up a film or show and see exactly when to look away.</p>
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M3.5 11c2.2 3 5.1 4.5 8.5 4.5s6.300-1.500 8.500-4.500"/><path d="M12 15.500v3M7.200 14.300l-1.300 2.600M16.800 14.300l1.300 2.600"/>
+    </svg>
+    safe scene
+  </div>
+
+  <div id="home">
+    <h1>What are you watching?</h1>
+    <p class="lede">Type the name and you'll see when to look away. Only the time, and what comes just before.</p>
+  </div>
 
   <form id="form" role="search">
-    <input id="q" type="search" placeholder="Film or show name" aria-label="Film or show name" autocomplete="off" required>
-    <button class="go" type="submit">Search</button>
+    <input id="q" type="search" placeholder="A film or a show" aria-label="Film or show name" autocomplete="off" required>
+    <button class="go" type="submit">Look it up</button>
   </form>
 
   <p id="status" class="status" role="status" hidden></p>
   <ul id="results" class="results"></ul>
 
   <section id="detail" hidden>
-    <button id="back" class="back" type="button">← Back to results</button>
-    <h2 id="d-title"></h2>
-    <div class="meta" id="d-meta"></div>
-    <div id="d-verdict" class="verdict"><strong></strong><span></span></div>
-    <h3 id="d-heading" hidden>When to look away</h3>
-    <div id="d-moments"></div>
+    <button id="back" class="back" type="button">← Back</button>
+    <div class="head">
+      <span id="d-cover"></span>
+      <div><h2 id="d-title"></h2><div class="meta" id="d-meta"></div></div>
+    </div>
+    <div id="d-verdict" class="verdict"><p class="say"></p><p class="count"></p></div>
+    <div id="d-moments" class="moments"></div>
     <p id="d-fine" class="fine"></p>
+    <p class="fine"><a id="d-source" href="#" target="_blank" rel="noopener">Open this title on Does the Dog Die</a>. That page is unfiltered and uses the words, so it's best opened by someone else.</p>
   </section>
+
+  <p class="fine credit">Times are shared by other viewers on <a href="https://www.doesthedogdie.com" target="_blank" rel="noopener">Does the Dog Die</a>.</p>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+// Cover image; quietly disappears if it is missing or fails to load.
+function cover(url, cls) {
+  const img = el('img', cls);
+  img.alt = '';
+  img.loading = 'lazy';
+  img.referrerPolicy = 'no-referrer';
+  img.addEventListener('error', () => { if (cls === 'cover') img.remove(); else img.removeAttribute('src'); });
+  if (/^https:\/\//.test(url || '')) img.src = url;
+  return img;
+}
+
 function status(msg) { $('status').hidden = !msg; $('status').textContent = msg || ''; }
 
 function errorText(code) {
   return code === 'missing-key'
-    ? 'The site isn\'t fully set up yet (the data key is missing).'
-    : 'Couldn\'t reach the data source just now. Please try again in a moment.';
+    ? 'This isn\'t fully set up yet. The data key is missing.'
+    : 'That didn\'t come through. Give it a moment and try again.';
 }
 
 async function api(path) {
@@ -112,17 +166,20 @@ $('form').addEventListener('submit', async (e) => {
   const q = $('q').value.trim();
   if (!q) return;
   $('detail').hidden = true;
+  $('home').hidden = true;
   $('results').replaceChildren();
   $('results').hidden = false;
-  status('Searching…');
+  status('One moment…');
   try {
     const { items } = await api('/api/search?q=' + encodeURIComponent(q));
-    status(items.length ? '' : 'Nothing found with that name. Try a shorter title.');
+    status(items.length ? '' : 'Nothing by that name. A shorter title sometimes helps.');
     for (const it of items) {
-      const li = el('li');
+      const li = el('li', 'fade');
       const b = el('button', 'result');
       b.type = 'button';
-      b.append(el('span', '', it.name), el('small', '', [it.type, it.year].filter(Boolean).join(' · ')));
+      const text = el('span');
+      text.append(el('span', 'name', it.name), el('span', 'meta', [it.type, it.year].filter(Boolean).join(', ')));
+      b.append(cover(it.poster, 'thumb'), text);
       b.addEventListener('click', () => open(it));
       li.append(b);
       $('results').append(li);
@@ -132,23 +189,36 @@ $('form').addEventListener('submit', async (e) => {
 
 $('back').addEventListener('click', () => { $('detail').hidden = true; $('results').hidden = false; status(''); });
 
+function whenLine(m) {
+  if (!m.times.length) return el('div', 'when none', 'No time was noted');
+  const w = el('div', 'when');
+  m.times.forEach((t, i) => {
+    if (i) w.append(el('span', 'to', ', '));
+    w.append(t);
+    if (i === 0 && m.until) w.append(el('span', 'to', ' to '), m.until);
+  });
+  return w;
+}
+
 async function open(it) {
   $('results').hidden = true;
-  status('Checking…');
+  status('One moment…');
   let d;
   try { d = await api('/api/title/' + it.id); }
   catch (err) { status(errorText(err.message)); $('results').hidden = false; return; }
   status('');
 
+  $('d-cover').replaceChildren(...(d.poster ? [cover(d.poster, 'cover')] : []));
   $('d-title').textContent = d.title;
-  $('d-meta').textContent = [d.type, d.year].filter(Boolean).join(' · ');
+  $('d-meta').textContent = [d.type, d.year].filter(Boolean).join(', ');
+  $('d-source').href = d.source;
 
   const total = d.yes + d.no;
   const v = {
-    yes: ['heads', 'Heads up: there are moments to skip', `${d.yes} of ${total} viewers flagged this one.`],
-    mixed: ['heads', 'Viewers disagree: be careful', `${d.yes} of ${total} viewers flagged this one.`],
-    no: ['clear', 'All clear', `${d.no} of ${total} viewers say there is nothing to skip.`],
-    unknown: ['unsure', 'Not checked yet', 'No viewers have reported on this one, so it can\'t be called safe.'],
+    yes: ['heads', 'There are moments to skip in this one.', `${d.yes} of ${total} viewers said so.`],
+    mixed: ['heads', 'Viewers don\'t agree on this one, so take care.', `${d.yes} of ${total} viewers said there is something to skip.`],
+    no: ['clear', 'Nothing to skip here.', `${d.no} of ${total} viewers said so.`],
+    unknown: ['', 'Nobody has checked this one yet.', 'That means it can\'t be called safe. It may be worth asking someone to watch first.'],
   }[d.verdict];
   const box = $('d-verdict');
   box.className = 'verdict ' + v[0];
@@ -157,25 +227,36 @@ async function open(it) {
 
   const list = $('d-moments');
   list.replaceChildren();
-  $('d-heading').hidden = d.moments.length === 0;
+  let season;
   for (const m of d.moments) {
-    const card = el('div', 'moment');
-    const chips = el('div', 'chips');
-    if (m.episode) chips.append(el('span', 'chip ep', m.episode));
-    if (m.time) chips.append(el('span', 'chip', m.time));
-    for (const t of m.moreTimes || []) chips.append(el('span', 'chip', t));
-    if (!m.time) chips.append(el('span', 'chip none', 'No exact time given'));
-    card.append(chips);
-    if (m.before) {
-      card.append(el('div', 'label', 'Just before'), el('p', '', m.before));
+    if (d.series && m.season !== season) {
+      season = m.season;
+      list.append(el('div', 'season', season == null ? 'Season not noted' : 'Season ' + season));
     }
-    list.append(card);
+    const row = el('div', d.series ? 'row fade' : 'row film fade');
+    if (d.series) row.append(el('div', 'where', m.episode == null ? 'Episode ?' : 'Episode ' + m.episode));
+    const body = el('div');
+    body.append(whenLine(m));
+    if (m.before) {
+      const p = el('p', 'before');
+      p.append(el('span', '', 'Just before: '), m.before);
+      body.append(p);
+    }
+    if (m.throughout) body.append(el('p', 'often', 'Viewers say this one comes up more than once.'));
+    row.append(body);
+    list.append(row);
   }
+  list.hidden = d.moments.length === 0;
 
-  let fine = 'Times come from viewer reports and can differ slightly between versions. Look away a little early.';
-  if (d.verdict !== 'no' && d.verdict !== 'unknown' && d.moments.length === 0) fine = 'Viewers flagged this one but nobody has written down when. ' + fine;
-  $('d-fine').textContent = fine;
+  const notes = [];
+  if (!d.reportsOk) notes.push('The detailed reports didn\'t load just now, so this list may be incomplete.');
+  if ((d.verdict === 'yes' || d.verdict === 'mixed') && d.moments.length === 0) notes.push('Viewers flagged this one, but nobody has written down when.');
+  if (d.unplaced) notes.push(d.unplaced === 1 ? 'One more viewer mentioned it without saying when.' : `${d.unplaced} more viewers mentioned it without saying when.`);
+  if (d.moments.length) notes.push('Times can be a little off between versions, so look away a few seconds early.');
+  $('d-fine').textContent = notes.join(' ');
+  $('d-fine').hidden = notes.length === 0;
   $('detail').hidden = false;
+  $('detail').classList.remove('fade'); void $('detail').offsetWidth; $('detail').classList.add('fade');
 }
 </script>
 </body>

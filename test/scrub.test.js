@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrub, hasTrigger, findTimes, findEpisode } from '../lib/scrub.js';
+import { scrub, hasTrigger, findTimes, splitByEpisode } from '../lib/scrub.js';
 
 const nasty = [
   'He vomits in the sink at 45:10', 'VOMITING everywhere', 'she pukes', 'puking sounds', 'he barfed',
@@ -23,6 +23,9 @@ test('neutral text is left alone', () => {
 test('times and episodes', () => {
   assert.deepEqual(findTimes('at 1:02:15 and again at 45:10'), ['1:02:15', '45:10']);
   assert.deepEqual(findTimes('around 1h 12m, then 40 minutes in'), ['1h 12m', '40 minutes in']);
-  assert.equal(findEpisode('S2E4 near the end'), 'Season 2, episode 4');
-  assert.equal(findEpisode('season 3, episode 10'), 'Season 3, episode 10');
+  const ep = (t) => splitByEpisode(t).map((x) => [x.season, x.episode]);
+  assert.deepEqual(ep('S2E4 near the end'), [[2, 4]]);
+  assert.deepEqual(ep('season 3, episode 10'), [[3, 10]]);
+  assert.deepEqual(ep('S1E3 at 12:40. Also 2x05 at 30:10, and episode 7'), [[1, 3], [2, 5], [2, 7]]);
+  assert.deepEqual(ep('no place given'), [[null, null]]);
 });
