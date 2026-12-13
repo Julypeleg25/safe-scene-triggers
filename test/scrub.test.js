@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrub, hasTrigger, findTimes, splitByEpisode } from '../lib/scrub.js';
+import { scrub, scrubNote, hasTrigger, findTimes, splitByEpisode } from '../lib/scrub.js';
 
 const nasty = [
   'He vomits in the sink at 45:10', 'VOMITING everywhere', 'she pukes', 'puking sounds', 'he barfed',
@@ -30,4 +30,10 @@ test('times and episodes', () => {
   assert.deepEqual(ep('season 3, episode 10'), [[3, 10]]);
   assert.deepEqual(ep('S1E3 at 12:40. Also 2x05 at 30:10, and episode 7'), [[1, 3], [2, 5], [2, 7]]);
   assert.deepEqual(ep('no place given'), [[null, null]]);
+});
+test('notes hide the extra words, titles do not', () => {
+  const out = scrubNote('one of them goes into a room, visual and audio, over very quick. It triggered me pretty bad');
+  for (const w of ['into', 'visual', 'audio', 'quick', 'trigger', 'bad']) assert.ok(!out.toLowerCase().includes(w), w + ' -> ' + out);
+  assert.equal(scrub('Breaking Bad'), 'Breaking Bad');
+  assert.equal(scrub('Into the Wild'), 'Into the Wild');
 });

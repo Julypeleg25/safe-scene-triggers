@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { search, lookup } from './lib/ddd.js';
 import { writeCues } from './lib/rewrite.js';
-import { scrub, findTimes, splitByEpisode, toSeconds, MARK } from './lib/scrub.js';
+import { scrub, scrubNote, findTimes, splitByEpisode, toSeconds, MARK } from './lib/scrub.js';
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -96,7 +96,7 @@ async function titleInfo(id) {
   // Final safety net: anything that still contains a hidden word is dropped
   // whole, so a half-hidden sentence is never shown.
   // a note that is nothing but hidden words says nothing, so it is left out
-  const note = (t) => { const x = scrub(t); return /[\p{L}\p{N}]/u.test(x.replaceAll(MARK, '')) ? x : ''; };
+  const note = (t) => { const x = scrubNote(t); return /[\p{L}\p{N}]/u.test(x.replaceAll(MARK, '')) ? x : ''; };
   const clean = (t) => { const x = scrub(t); return x.includes(MARK) ? '' : x; };
   moments = moments.map((m) => ({
     season: m.season ?? null,
