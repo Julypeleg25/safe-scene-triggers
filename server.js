@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-import { search, lookup } from './lib/ddd.js';
+import { search, lookup, trending } from './lib/ddd.js';
 import { writeCues } from './lib/rewrite.js';
 import { scrub, scrubNote, findTimes, splitByEpisode, toSeconds, MARK } from './lib/scrub.js';
 
@@ -183,6 +183,12 @@ const server = http.createServer(async (req, res) => {
       if (!q) return json(res, 200, { items: [] });
       const items = await cached('s:' + q.toLowerCase(), () => search(q));
       return json(res, 200, { items: items.map((i) => ({ ...i, name: scrub(i.name), type: scrub(i.type) })) });
+    }
+    if (url.pathname === '/api/popular') {
+      const items = await cached('popular', trending);
+      // a title that itself contains a hidden word is left off the home screen
+      const safe = items.map((i) => ({ ...i, name: scrub(i.name), type: scrub(i.type) })).filter((i) => !i.name.includes(MARK));
+      return json(res, 200, { items: safe.slice(0, 18) });
     }
     const m = /^\/api\/title\/(\d+)$/.exec(url.pathname);
     if (m) return json(res, 200, await cached('t:' + m[1], () => titleInfo(m[1])));
