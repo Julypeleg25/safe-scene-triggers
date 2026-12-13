@@ -215,7 +215,8 @@ const server = http.createServer(async (req, res) => {
     json(res, 404, { error: 'not-found' });
   } catch (err) {
     console.error(err?.message);
-    json(res, err?.status || 500, { error: err?.message === 'missing-key' ? 'missing-key' : 'lookup-failed' });
+    // the upstream status (a bare number) is passed along to make a failed setup easy to diagnose
+    json(res, err?.status || 500, { error: err?.message === 'missing-key' ? 'missing-key' : 'lookup-failed', ...(err?.upstream ? { upstream: err.upstream } : {}) });
   }
 });
 
