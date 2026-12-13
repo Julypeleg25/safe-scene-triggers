@@ -1,0 +1,14 @@
+{
+  "name": "safe-scene",
+  "version": "1.0.0",
+  "description": "Look up a film or show and see only when to look away",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module"
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safe Scene</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --ink: #2c2a33; --soft: #6d6a78; --line: #e4dfd3;
+    --accent: #4f5fb5; --accent-ink: #fff;
+    --clear-bg: #e3f1e6; --clear-ink: #24603a;
+    --heads-bg: #fdebcf; --heads-ink: #7a4a06;
+    --unsure-bg: #e9e7f3; --unsure-ink: #4a4670;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b22; --card: #26252e; --ink: #eceaf2; --soft: #a5a2b3; --line: #383642;
+      --accent: #8f9cf0; --accent-ink: #14131a;
+      --clear-bg: #1f3a29; --clear-ink: #a9e0b9;
+      --heads-bg: #45330f; --heads-ink: #f6d08c;
+      --unsure-bg: #312f45; --unsure-ink: #c9c5ee;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .tag { color: var(--soft); margin: 0 0 28px; }
+  form { display: flex; gap: 10px; }
+  input[type=search] {
+    flex: 1; min-width: 0; font: inherit; padding: 14px 16px; border-radius: 14px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  input[type=search]:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; }
+  .go { padding: 14px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .status { color: var(--soft); margin: 24px 4px; }
+  ul.results { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 8px; }
+  .result {
+    width: 100%; text-align: left; padding: 14px 16px; background: var(--card); color: var(--ink);
+    border: 1.5px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  }
+  .result:hover { border-color: var(--accent); }
+  .result small, .meta { color: var(--soft); font-size: 14px; white-space: nowrap; }
+  .back { background: none; color: var(--accent); padding: 6px 0; margin: 22px 0 6px; font-weight: 600; }
+  h2 { font-size: 24px; margin: 0; overflow-wrap: anywhere; }
+  .verdict { border-radius: 18px; padding: 18px 20px; margin: 18px 0 8px; }
+  .verdict strong { display: block; font-size: 20px; }
+  .verdict.clear { background: var(--clear-bg); color: var(--clear-ink); }
+  .verdict.heads { background: var(--heads-bg); color: var(--heads-ink); }
+  .verdict.unsure { background: var(--unsure-bg); color: var(--unsure-ink); }
+  h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 30px 4px 10px; }
+  .moment { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 19px; padding: 4px 12px; border-radius: 10px; background: var(--heads-bg); color: var(--heads-ink); }
+  .chip.ep { background: var(--unsure-bg); color: var(--unsure-ink); font-size: 15px; font-weight: 600; padding: 7px 12px; }
+  .chip.none { background: var(--unsure-bg); color: var(--unsure-ink); font-size: 15px; font-weight: 600; padding: 7px 12px; }
+  .label { font-size: 13px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; margin-top: 8px; }
+  .moment p { margin: 2px 0 0; overflow-wrap: anywhere; }
+  .fine { color: var(--soft); font-size: 14px; margin: 18px 4px 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Safe Scene</h1>
+  <p class="tag">Look up a film or show and see exactly when to look away.</p>
+
+  <form id="form" role="search">
+    <input id="q" type="search" placeholder="Film or show name" aria-label="Film or show name" autocomplete="off" required>
+    <button class="go" type="submit">Search</button>
+  </form>
+
+  <p id="status" class="status" role="status" hidden></p>
+  <ul id="results" class="results"></ul>
+
+  <section id="detail" hidden>
+    <button id="back" class="back" type="button">← Back to results</button>
+    <h2 id="d-title"></h2>
+    <div class="meta" id="d-meta"></div>
+    <div id="d-verdict" class="verdict"><strong></strong><span></span></div>
+    <h3 id="d-heading" hidden>When to look away</h3>
+    <div id="d-moments"></div>
+    <p id="d-fine" class="fine"></p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function status(msg) { $('status').hidden = !msg; $('status').textContent = msg || ''; }
+
+function errorText(code) {
+  return code === 'missing-key'
+    ? 'The site isn\'t fully set up yet (the data key is missing).'
+    : 'Couldn\'t reach the data source just now. Please try again in a moment.';
+}
+
+async function api(path) {
+  const res = await fetch(path);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'lookup-failed');
+  return body;
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  $('detail').hidden = true;
+  $('results').replaceChildren();
+  $('results').hidden = false;
+  status('Searching…');
+  try {
+    const { items } = await api('/api/search?q=' + encodeURIComponent(q));
+    status(items.length ? '' : 'Nothing found with that name. Try a shorter title.');
+    for (const it of items) {
+      const li = el('li');
+      const b = el('button', 'result');
+      b.type = 'button';
+      b.append(el('span', '', it.name), el('small', '', [it.type, it.year].filter(Boolean).join(' · ')));
+      b.addEventListener('click', () => open(it));
+      li.append(b);
+      $('results').append(li);
+    }
+  } catch (err) { status(errorText(err.message)); }
+});
+
+$('back').addEventListener('click', () => { $('detail').hidden = true; $('results').hidden = false; status(''); });
+
+async function open(it) {
+  $('results').hidden = true;
+  status('Checking…');
+  let d;
+  try { d = await api('/api/title/' + it.id); }
+  catch (err) { status(errorText(err.message)); $('results').hidden = false; return; }
+  status('');
+
+  $('d-title').textContent = d.title;
+  $('d-meta').textContent = [d.type, d.year].filter(Boolean).join(' · ');
+
+  const total = d.yes + d.no;
+  const v = {
+    yes: ['heads', 'Heads up: there are moments to skip', `${d.yes} of ${total} viewers flagged this one.`],
+    mixed: ['heads', 'Viewers disagree: be careful', `${d.yes} of ${total} viewers flagged this one.`],
+    no: ['clear', 'All clear', `${d.no} of ${total} viewers say there is nothing to skip.`],
+    unknown: ['unsure', 'Not checked yet', 'No viewers have reported on this one, so it can\'t be called safe.'],
+  }[d.verdict];
+  const box = $('d-verdict');
+  box.className = 'verdict ' + v[0];
+  box.children[0].textContent = v[1];
+  box.children[1].textContent = v[2];
+
+  const list = $('d-moments');
+  list.replaceChildren();
+  $('d-heading').hidden = d.moments.length === 0;
+  for (const m of d.moments) {
+    const card = el('div', 'moment');
+    const chips = el('div', 'chips');
+    if (m.episode) chips.append(el('span', 'chip ep', m.episode));
+    if (m.time) chips.append(el('span', 'chip', m.time));
+    for (const t of m.moreTimes || []) chips.append(el('span', 'chip', t));
+    if (!m.time) chips.append(el('span', 'chip none', 'No exact time given'));
+    card.append(chips);
+    if (m.before) {
+      card.append(el('div', 'label', 'Just before'), el('p', '', m.before));
+    }
+    list.append(card);
+  }
+
+  let fine = 'Times come from viewer reports and can differ slightly between versions. Look away a little early.';
+  if (d.verdict !== 'no' && d.verdict !== 'unknown' && d.moments.length === 0) fine = 'Viewers flagged this one but nobody has written down when. ' + fine;
+  $('d-fine').textContent = fine;
+  $('detail').hidden = false;
+}
+</script>
+</body>
+</html>
