@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrub, scrubNote, hasTrigger, findTimes, splitByEpisode } from '../lib/scrub.js';
+import { scrub, scrubNote, hasTrigger, findTimes, splitByEpisode, splitByTime } from '../lib/scrub.js';
 
 const nasty = [
   'He vomits in the sink at 45:10', 'VOMITING everywhere', 'she pukes', 'puking sounds', 'he barfed',
@@ -25,6 +25,11 @@ test('neutral text is left alone', () => {
 test('times and episodes', () => {
   assert.deepEqual(findTimes('at 1:02:15 and again at 45:10'), ['1:02:15', '45:10']);
   assert.deepEqual(findTimes('around 1h 12m, then 40 minutes in'), ['1h 12m', '40 minutes in']);
+  assert.deepEqual(findTimes('Scene 1 – 47mins. I came back 2 minutes later. Scene 2 – 01h17, lasts 5 minutes'), ['47mins', '01h17']);
+  const sc = splitByTime('Intro text.\n\nScene 1 – 47mins\n\nIn the library.\n\nScene 2 – 01h17\n\nAt the stream.');
+  assert.deepEqual(sc.map((x) => x.time), ['47:00', '1:17:00']);
+  assert.ok(sc[0].text.includes('library') && !sc[0].text.includes('stream') && sc[1].text.includes('stream'));
+  assert.deepEqual(splitByTime('skip 3:30 to 3:50 about').map((x) => [x.time, x.until]), [['3:30', '3:50']]);
   const ep = (t) => splitByEpisode(t).map((x) => [x.season, x.episode]);
   assert.deepEqual(ep('S2E4 near the end'), [[2, 4]]);
   assert.deepEqual(ep('season 3, episode 10'), [[3, 10]]);

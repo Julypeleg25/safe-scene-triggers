@@ -268,7 +268,7 @@ api('/api/popular').then(({ items }) => {
 }).catch(() => {});
 
 function whenLine(m) {
-  if (!m.times.length) return el('div', 'when none', 'No time was noted');
+  if (!m.times.length) return el('div', 'when none', m.loose ? 'More from viewers, with no time noted' : 'No time was noted');
   const w = el('div', 'when');
   m.times.forEach((t, i) => {
     if (i) w.append(el('span', 'to', ', '));

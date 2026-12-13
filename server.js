@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { search, lookup, trending } from './lib/ddd.js';
 import { writeCues } from './lib/rewrite.js';
-import { scrub, scrubNote, findTimes, splitByEpisode, toSeconds, MARK } from './lib/scrub.js';
+import { scrub, scrubNote, splitByTime, splitByEpisode, toSeconds, MARK } from './lib/scrub.js';
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -48,34 +48,40 @@ function byPlace(a, b) {
 // scene itself is never included.
 function leadUp(comment) {
   const masked = scrub(comment);
-  const m = /\b(?:right |just |shortly |immediately |soon )?(?:after|following|once)\b\s+([^,.;:!?()\n•]{6,120})/i.exec(masked);
-  if (!m) return '';
-  const end = m.index + m[0].length;
-  // a clause that runs straight into a hidden word is describing the scene
-  if (masked.slice(end).trimStart().startsWith(MARK)) return '';
-  const clause = m[1].replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
-  if (clause.length < 6) return '';
-  return 'After ' + clause + '.';
+  const re = /\b(?:right |just |shortly |immediately |soon )?(after|following|once|when|while|as soon as)\b\s+([^,.;:!?()\n•]{6,120})/gi;
+  for (const m of masked.matchAll(re)) {
+    const end = m.index + m[0].length;
+    // a clause that runs straight into a hidden word is describing the scene
+    if (masked.slice(end).trimStart().startsWith(MARK)) continue;
+    const clause = m[2].replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '').replace(/\s{2,}/g, ' ').trim();
+    // the lead-up line follows the stricter list used for notes
+    if (clause.length < 6 || scrubNote(clause).includes(MARK)) continue;
+    if (/^(when|while)$/i.test(m[1])) {
+      // "when ..." only counts as a lead-up at the start of a sentence, and
+      // never when it is the viewer talking about themselves
+      // (a short run before it is just a heading such as "Scene 2 – 01h17")
+      if (m.index > 30 && !/[.!?\n]\s*$/.test(masked.slice(0, m.index))) continue;
+      if (/\b(?:i|i[’']m|my|me|u|you|your)\b/i.test(clause)) continue;
+    }
+    const lead = /^(when|while)$/i.test(m[1]) ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : 'After';
+    return lead + ' ' + clause + '.';
+  }
+  return '';
 }
 
 // One viewer report -> one or more moments. Season, episode and time come
 // from the report's own fields when present; otherwise they are read out of
-// the viewer's note (which itself is never shown).
+// the viewer's note. A note that times several scenes becomes several moments.
 function toMoments(r, i) {
   const structured = r.season != null || r.episode != null || r.time;
   const segs = structured ? [{ season: null, episode: null, text: r.text }] : splitByEpisode(r.text);
-  return segs.map((seg, j) => {
+  return segs.flatMap((seg, j) => {
     const fromText = structured ? splitByEpisode(r.text)[0] : seg;
-    return {
-      id: `${i}.${j}`,
-      season: r.season ?? fromText.season,
-      episode: r.episode ?? fromText.episode,
-      times: r.time ? [r.time] : findTimes(seg.text),
-      until: r.until,
-      before: r.cue,
-      text: seg.text,
-      throughout: r.throughout,
-    };
+    const base = { season: r.season ?? fromText.season, episode: r.episode ?? fromText.episode, before: r.cue, throughout: r.throughout };
+    if (r.time) return [{ ...base, id: i + '.' + j, times: [r.time], until: r.until, text: seg.text }];
+    const scenes = splitByTime(seg.text);
+    if (scenes.length === 0) return [{ ...base, id: i + '.' + j, times: [], until: r.until, text: seg.text }];
+    return scenes.map((sc, k) => ({ ...base, id: i + '.' + j + '.' + k, times: [sc.time], until: sc.until || r.until, text: sc.text }));
   });
 }
 
@@ -91,7 +97,7 @@ async function titleInfo(id) {
   // Fill in missing cues: Claude if configured, else a simple "after ..." phrase.
   const need = moments.filter((m) => !m.before && m.text);
   const cues = await writeCues(raw.name, need.map((m) => ({ id: m.id, text: m.text })));
-  for (const m of need) m.before = cues ? cues.get(m.id) || '' : leadUp(m.text);
+  for (const m of need) m.before = cues ? cues.get(m.id) || '' : (m.times.length || m.text.length < 300 ? leadUp(m.text) : '');
 
   // Final safety net: anything that still contains a hidden word is dropped
   // whole, so a half-hidden sentence is never shown.
@@ -112,7 +118,10 @@ async function titleInfo(id) {
 
   // Nothing is silently dropped: reports with no usable place are counted.
   const usable = (m) => m.times.length || m.before || m.season != null || m.episode != null;
-  const unplaced = moments.filter((m) => !usable(m)).length;
+  // Reports with a note but no place are kept together as one last entry, so
+  // their words can still be uncovered; the rest are only counted.
+  const loose = moments.filter((m) => !usable(m) && m.notes.length).flatMap((m) => m.notes);
+  const unplaced = moments.filter((m) => !usable(m) && !m.notes.length).length;
   const throughout = moments.some((m) => m.throughout);
   moments = moments.filter(usable);
 
@@ -162,6 +171,7 @@ async function titleInfo(id) {
     moments.push(...windows.map((w) => w.m), ...seen.values());
   }
   moments.sort(byPlace);
+  if (loose.length) moments.push({ season: null, episode: null, times: [], until: '', before: '', notes: [...new Set(loose)], throughout: false, loose: true });
   const series = moments.some((m) => m.season != null || m.episode != null);
 
   return {
