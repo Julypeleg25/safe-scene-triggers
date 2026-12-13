@@ -32,5 +32,8 @@ DDD_API_KEY=your-key npm start      # then open http://localhost:3000
 
 ## Deploying
 
-It is a plain Node 18+ server with no build step, so any Node host works
+On Render: New > Blueprint, pick this repository, and enter `DDD_API_KEY` when
+asked (`render.yaml` holds the rest). Every push to `main` redeploys.
+
+Elsewhere: it is a plain Node 18+ server with no build step, so any Node host works
 (Render, Railway, Fly.io, a VPS). Set the environment variables above there.

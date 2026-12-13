@@ -1,0 +1,19 @@
+# Render blueprint: one free web service. The keys are typed into Render's
+# dashboard when the service is created; they are never stored in this repo.
+services:
+  - type: web
+    name: safe-scene
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /icon.svg
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DDD_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
