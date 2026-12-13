@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "safe-scene", "runtimeExecutable": "node", "runtimeArgs": ["--env-file=.env", "server.js"], "port": 3000 }
+  ]
+}

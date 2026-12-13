@@ -8,6 +8,8 @@ const nasty = [
   'dry heaving', 'spews', 'gags a lot', 'feels nauseous', 'nausea', 'gets sick in the car', 'is sickened',
   'v*mit', 'vom1t', 'vommits', 'blows chunks', 'loses his lunch', 'regurgitates', 'emetophobia warning', '🤮',
   'queasy', 'spits up', 'Vomit.', 'projectile-vomiting', 'herling',
+  'into a bucket', 'the bathroom', 'over the toilet', 'runs to the door', 'ran toward the car', 'holding her hair',
+  'holds her hair back', 'one of the twins v* after', 'gets ill', 'covers her mouth', 'leans over', 'the trash can',
 ];
 test('every trigger phrase is masked', () => {
   for (const s of nasty) {

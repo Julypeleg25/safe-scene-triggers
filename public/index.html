@@ -72,7 +72,7 @@
 
   .moments { margin-top: 40px; }
   .season { font: italic 400 20px var(--serif); margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
-  .moments > .season:first-child { margin-top: 0; }
+  .moments .season:first-child { margin-top: 0; }
   .moments > .row:first-child { border-top: 1px solid var(--rule); }
   .row { display: grid; grid-template-columns: 5.5em 1fr; column-gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
   .row.film { grid-template-columns: 1fr; }
@@ -83,6 +83,31 @@
   .before { margin: 4px 0 0; font: 400 17px/1.5 var(--serif); overflow-wrap: anywhere; }
   .before span, .often { color: var(--quiet); font: 14px/1.5 var(--sans); }
   .often { margin: 4px 0 0; }
+  .seasons { display: flex; flex-wrap: wrap; gap: 6px 22px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  .seasons button { font: italic 400 19px var(--serif); color: var(--quiet); padding: 4px 0; border-bottom: 1px solid transparent; }
+  .seasons button[aria-current=true] { color: var(--ink); border-bottom-color: var(--sage); }
+  .seasons button:hover { color: var(--ink); }
+  .all { display: block; margin: 14px 0 2px auto; color: var(--sage); font-size: 14px; }
+  .all:hover, .step button:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ep { border-bottom: 1px solid var(--rule); }
+  .ephead { width: 100%; display: flex; align-items: baseline; gap: 12px; padding: 14px 0; text-align: left; }
+  .epname { font: 400 19px/1.3 var(--serif); }
+  .epcount { color: var(--quiet); font-size: 14px; flex: 1; }
+  .chev { color: var(--sage); font-size: 20px; line-height: 1; transition: transform .2s ease; }
+  .ephead[aria-expanded=true] .chev { transform: rotate(90deg); }
+  .ephead:hover .epname { color: var(--sage); }
+  .epbody { padding: 0 0 6px 16px; }
+  .epbody .row { padding: 10px 0 14px; border: 0; }
+  .epbody .row + .row { border-top: 1px solid var(--rule); padding-top: 14px; }
+  .step { display: flex; justify-content: space-between; margin-top: 22px; color: var(--sage); font-size: 15px; }
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .src { display: inline-block; margin-top: 8px; color: var(--sage); font-size: 14px; text-decoration: none; }
+  .src:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .more { margin: 8px 0 0; color: var(--sage); font-size: 14px; }
+  .more:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .notes { margin: 8px 0 0; padding-left: 14px; border-left: 1px solid var(--rule); }
+  .notes p { margin: 0 0 8px; font: italic 400 16px/1.5 var(--serif); overflow-wrap: anywhere; }
+  .notes .hint { color: var(--quiet); font: 13px/1.5 var(--sans); margin: 0; }
 
   .fine { color: var(--quiet); font-size: 14px; margin: 28px 0 0; max-width: 36em; }
   .credit { margin-top: 72px; }
@@ -105,12 +130,11 @@
 
   <div id="home">
     <h1>What are you watching?</h1>
-    <p class="lede">Type the name and you'll see when to look away. Only the time, and what comes just before.</p>
+    <p class="lede">Type the name and you'll see when to look away. Only the time, and what comes just before. Viewers' own words stay covered unless you ask.</p>
   </div>
 
   <form id="form" role="search">
     <input id="q" type="search" placeholder="A film or a show" aria-label="Film or show name" autocomplete="off" required>
-    <button class="go" type="submit">Look it up</button>
   </form>
 
   <p id="status" class="status" role="status" hidden></p>
@@ -120,7 +144,7 @@
     <button id="back" class="back" type="button">← Back</button>
     <div class="head">
       <span id="d-cover"></span>
-      <div><h2 id="d-title"></h2><div class="meta" id="d-meta"></div></div>
+      <div><h2 id="d-title"></h2><div class="meta" id="d-meta"></div><a class="src" id="d-source-top" href="#" target="_blank" rel="noopener" title="That page is unfiltered and uses the words">On Does the Dog Die ↗</a></div>
     </div>
     <div id="d-verdict" class="verdict"><p class="say"></p><p class="count"></p></div>
     <div id="d-moments" class="moments"></div>
@@ -161,17 +185,30 @@ async function api(path) {
   return body;
 }
 
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
+// Search as you type: wait for a short pause, and only ever show the answer
+// to the latest thing typed.
+let timer, asked = 0, shown = '';
+async function runSearch() {
+  clearTimeout(timer);
   const q = $('q').value.trim();
-  if (!q) return;
+  if (q.length < 2) {
+    asked++; shown = '';
+    $('results').replaceChildren();
+    status('');
+    if (!q) { $('detail').hidden = true; $('home').hidden = false; }
+    return;
+  }
+  if (q === shown && !$('results').hidden) return;
+  const mine = ++asked;
   $('detail').hidden = true;
   $('home').hidden = true;
-  $('results').replaceChildren();
   $('results').hidden = false;
-  status('One moment…');
+  if (!$('results').children.length) status('One moment…');
   try {
     const { items } = await api('/api/search?q=' + encodeURIComponent(q));
+    if (mine !== asked) return; // something newer was typed meanwhile
+    shown = q;
+    $('results').replaceChildren();
     status(items.length ? '' : 'Nothing by that name. A shorter title sometimes helps.');
     for (const it of items) {
       const li = el('li', 'fade');
@@ -184,8 +221,10 @@ $('form').addEventListener('submit', async (e) => {
       li.append(b);
       $('results').append(li);
     }
-  } catch (err) { status(errorText(err.message)); }
-});
+  } catch (err) { if (mine === asked) { $('results').replaceChildren(); status(errorText(err.message)); } }
+}
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 350); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); runSearch(); $('q').blur(); });
 
 $('back').addEventListener('click', () => { $('detail').hidden = true; $('results').hidden = false; status(''); });
 
@@ -200,6 +239,106 @@ function whenLine(m) {
   return w;
 }
 
+function momentBody(m) {
+  const body = el('div');
+  body.append(whenLine(m));
+  if (m.before) {
+    const p = el('p', 'before');
+    p.append(el('span', '', 'Just before: '), m.before);
+    body.append(p);
+  }
+  if (m.throughout) body.append(el('p', 'often', 'Viewers say this one comes up more than once.'));
+  if (m.notes && m.notes.length) {
+    const SHOW = m.notes.length === 1 ? 'Uncover what a viewer wrote' : `Uncover what ${m.notes.length} viewers wrote`;
+    const btn = el('button', 'more', SHOW);
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
+    const box = el('div', 'notes');
+    box.hidden = true;
+    for (const n of m.notes) box.append(el('p', '', n));
+    box.append(el('p', 'hint', 'Some words stay covered.'));
+    btn.addEventListener('click', () => {
+      box.hidden = !box.hidden;
+      btn.textContent = box.hidden ? SHOW : 'Cover again';
+      btn.setAttribute('aria-expanded', String(!box.hidden));
+    });
+    body.append(btn, box);
+  }
+  return body;
+}
+
+const plural = (n, one, many) => (n === 1 ? one : many.replace('#', n));
+const seasonName = (s) => (s == null ? 'Season not noted' : 'Season ' + s);
+
+// A series: one season on screen at a time, each episode a section that
+// opens and closes.
+function seriesView(list, moments) {
+  const seasons = [];
+  for (const m of moments) {
+    let s = seasons.find((x) => x.n === m.season);
+    if (!s) seasons.push(s = { n: m.season, eps: [] });
+    let e = s.eps.find((x) => x.n === m.episode);
+    if (!e) s.eps.push(e = { n: m.episode, moments: [] });
+    e.moments.push(m);
+  }
+  const nav = el('div', 'seasons');
+  const pane = el('div');
+  const show = (idx) => {
+    const s = seasons[idx];
+    [...nav.children].forEach((b, i) => b.setAttribute('aria-current', String(i === idx)));
+    pane.replaceChildren();
+    if (seasons.length === 1) pane.append(el('div', 'season', seasonName(s.n)));
+    const sections = [];
+    const setOpen = (sec, open) => {
+      sec.body.hidden = !open;
+      sec.head.setAttribute('aria-expanded', String(open));
+      if (all) all.textContent = sections.every((x) => !x.body.hidden) ? 'Close all' : 'Open all';
+    };
+    let all = null;
+    if (s.eps.length > 1) {
+      all = el('button', 'all', 'Open all');
+      all.type = 'button';
+      all.addEventListener('click', () => {
+        const open = sections.some((x) => x.body.hidden);
+        sections.forEach((x) => setOpen(x, open));
+      });
+      pane.append(all);
+    }
+    for (const e of s.eps) {
+      const head = el('button', 'ephead');
+      head.type = 'button';
+      head.append(
+        el('span', 'epname', e.n == null ? 'Episode not noted' : 'Episode ' + e.n),
+        el('span', 'epcount', plural(e.moments.length, '1 moment', '# moments')),
+        el('span', 'chev', '›'),
+      );
+      const body = el('div', 'epbody');
+      for (const m of e.moments) { const row = el('div', 'row film'); row.append(momentBody(m)); body.append(row); }
+      const sec = { head, body };
+      sections.push(sec);
+      head.addEventListener('click', () => setOpen(sec, body.hidden));
+      const wrap = el('div', 'ep fade');
+      wrap.append(head, body);
+      pane.append(wrap);
+    }
+    // a short season is shown open; a long one starts closed so the page stays calm
+    sections.forEach((x) => setOpen(x, s.eps.length <= 3));
+    if (seasons.length > 1) {
+      const step = el('div', 'step');
+      const link = (i, text) => { const b = el('button', '', text); b.type = 'button'; b.addEventListener('click', () => { show(i); nav.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); return b; };
+      step.append(idx > 0 ? link(idx - 1, '← ' + seasonName(seasons[idx - 1].n)) : el('span'));
+      step.append(idx < seasons.length - 1 ? link(idx + 1, seasonName(seasons[idx + 1].n) + ' →') : el('span'));
+      pane.append(step);
+    }
+  };
+  if (seasons.length > 1) {
+    seasons.forEach((s, i) => { const b = el('button', '', s.n == null ? 'Not noted' : 'Season ' + s.n); b.type = 'button'; b.addEventListener('click', () => show(i)); nav.append(b); });
+    list.append(nav);
+  }
+  list.append(pane);
+  show(0);
+}
+
 async function open(it) {
   $('results').hidden = true;
   status('One moment…');
@@ -212,6 +351,7 @@ async function open(it) {
   $('d-title').textContent = d.title;
   $('d-meta').textContent = [d.type, d.year].filter(Boolean).join(', ');
   $('d-source').href = d.source;
+  $('d-source-top').href = d.source;
 
   const total = d.yes + d.no;
   const v = {
@@ -227,23 +367,10 @@ async function open(it) {
 
   const list = $('d-moments');
   list.replaceChildren();
-  let season;
-  for (const m of d.moments) {
-    if (d.series && m.season !== season) {
-      season = m.season;
-      list.append(el('div', 'season', season == null ? 'Season not noted' : 'Season ' + season));
-    }
-    const row = el('div', d.series ? 'row fade' : 'row film fade');
-    if (d.series) row.append(el('div', 'where', m.episode == null ? 'Episode ?' : 'Episode ' + m.episode));
-    const body = el('div');
-    body.append(whenLine(m));
-    if (m.before) {
-      const p = el('p', 'before');
-      p.append(el('span', '', 'Just before: '), m.before);
-      body.append(p);
-    }
-    if (m.throughout) body.append(el('p', 'often', 'Viewers say this one comes up more than once.'));
-    row.append(body);
+  if (d.series) seriesView(list, d.moments);
+  else for (const m of d.moments) {
+    const row = el('div', 'row film fade');
+    row.append(momentBody(m));
     list.append(row);
   }
   list.hidden = d.moments.length === 0;

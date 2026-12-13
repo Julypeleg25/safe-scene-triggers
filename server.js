@@ -23,6 +23,7 @@ const STATIC = {
 // small in-memory cache so repeat lookups are instant and cost nothing
 const cache = new Map();
 const TTL = 6 * 60 * 60 * 1000;
+const SLACK = 30; // seconds between two reports that still count as one scene
 async function cached(key, fn) {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
@@ -94,6 +95,8 @@ async function titleInfo(id) {
 
   // Final safety net: anything that still contains a hidden word is dropped
   // whole, so a half-hidden sentence is never shown.
+  // a note that is nothing but hidden words says nothing, so it is left out
+  const note = (t) => { const x = scrub(t); return /[\p{L}\p{N}]/u.test(x.replaceAll(MARK, '')) ? x : ''; };
   const clean = (t) => { const x = scrub(t); return x.includes(MARK) ? '' : x; };
   moments = moments.map((m) => ({
     season: m.season ?? null,
@@ -101,6 +104,9 @@ async function titleInfo(id) {
     times: m.times.map(clean).filter(Boolean),
     until: clean(m.until),
     before: clean(m.before),
+    // the viewer's own words, hidden words masked; the page keeps these
+    // covered until the visitor asks to see them
+    notes: [note(m.text)].filter(Boolean),
     throughout: m.throughout,
   }));
 
@@ -110,18 +116,52 @@ async function titleInfo(id) {
   const throughout = moments.some((m) => m.throughout);
   moments = moments.filter(usable);
 
-  // merge repeats: several viewers reporting the same time in the same episode
-  const seen = new Map();
+  // Merge repeats. Several viewers often report the same scene with slightly
+  // different times, so within one episode (or one film) windows that overlap
+  // or sit within SLACK seconds of each other become a single moment.
+  const inSeries = moments.some((m) => m.season != null || m.episode != null);
+  const addNotes = (into, from) => { for (const n of from.notes) if (!into.notes.includes(n)) into.notes.push(n); };
+  const groups = new Map();
   for (const m of moments) {
-    const key = [m.season, m.episode, m.times.join('|') || m.before].join('#');
-    const have = seen.get(key);
-    if (!have) seen.set(key, m);
-    else {
-      have.before ||= m.before;
-      have.until ||= m.until;
-    }
+    const g = [m.season, m.episode].join('#');
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(m);
   }
-  moments = [...seen.values()].sort(byPlace);
+  moments = [];
+  for (const group of groups.values()) {
+    const placed = !inSeries || group[0].episode != null; // do we know which episode this is?
+    const timed = group.filter((m) => m.times.length === 1).sort((x, y) => toSeconds(x.times[0]) - toSeconds(y.times[0]));
+    const rest = group.filter((m) => m.times.length !== 1);
+    const windows = [];
+    for (const m of timed) {
+      const start = toSeconds(m.times[0]);
+      const end = m.until ? Math.max(toSeconds(m.until), start) : start;
+      const last = windows.at(-1);
+      const same = last && (placed ? start <= last.end + SLACK : start === last.start);
+      if (!same) { windows.push({ m, start, end }); continue; }
+      if (end > last.end) { last.end = end; if (m.until) last.m.until = m.until; }
+      last.m.before ||= m.before;
+      last.m.throughout ||= m.throughout;
+      addNotes(last.m, m);
+    }
+    // A report with no time, in an episode with exactly one known moment, is
+    // taken to be about that moment.
+    const seen = new Map();
+    for (const m of rest) {
+      if (placed && !m.times.length && windows.length === 1) {
+        windows[0].m.before ||= m.before;
+        windows[0].m.throughout ||= m.throughout;
+        addNotes(windows[0].m, m);
+        continue;
+      }
+      const key = m.times.join('|') || m.before;
+      const have = seen.get(key);
+      if (!have) seen.set(key, m);
+      else { have.before ||= m.before; have.until ||= m.until; have.throughout ||= m.throughout; addNotes(have, m); }
+    }
+    moments.push(...windows.map((w) => w.m), ...seen.values());
+  }
+  moments.sort(byPlace);
   const series = moments.some((m) => m.season != null || m.episode != null);
 
   return {
